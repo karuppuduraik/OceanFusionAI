@@ -4,6 +4,7 @@ const {
   login,
   googleLogin,
   getMe,
+  updateMyProfile,
   getAllUsers,
   updateUserRole,
   updateUser,
@@ -20,6 +21,7 @@ router.post('/google', googleLogin);
 
 // Protected routes (requires valid JWT token)
 router.get('/me', authenticateToken, getMe);
+router.put('/me', authenticateToken, updateMyProfile);
 
 // Admin-only protected routes (requires valid JWT token + admin role)
 router.get('/users', authenticateToken, requireAdmin, getAllUsers);

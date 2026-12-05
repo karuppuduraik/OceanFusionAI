@@ -4,6 +4,7 @@ const FormData = require('form-data');
 const { validationResult } = require('express-validator');
 const Prediction = require('../models/Prediction');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
+const { sendCycloneAlertToAllUsers } = require('../services/emailService');
 
 const FLASK_AI_URL = process.env.FLASK_AI_URL || 'http://127.0.0.1:5001';
 
@@ -74,6 +75,19 @@ const predictCyclone = async (req, res, next) => {
       confidence: result.confidence,
     });
 
+    const alertThreshold = Number(process.env.CYCLONE_ALERT_THRESHOLD || 60);
+    if (result.prediction === 'Cyclone Detected' && result.probability >= alertThreshold) {
+      sendCycloneAlertToAllUsers({
+        alertKey: 'cyclone_numerical',
+        prediction: result.prediction,
+        probability: result.probability,
+        confidence: result.confidence,
+        inputParameters: inputFeatures,
+      }).catch((emailErr) => {
+        console.error('[EmailService Error] Numerical cyclone alert failed:', emailErr.message);
+      });
+    }
+
     return successResponse(res, result);
   } catch (error) {
     next(error);
@@ -139,6 +153,19 @@ const predictImage = async (req, res, next) => {
       windSpeed: result.wind_speed,
       confidence: result.confidence,
     });
+
+    const normalizedCat = String(result.category || '').toLowerCase();
+    if (normalizedCat && !normalizedCat.includes('none') && !normalizedCat.includes('clear') && !normalizedCat.includes('no cyclone')) {
+      sendCycloneAlertToAllUsers({
+        alertKey: 'cyclone_image',
+        prediction: `Satellite Analysis: ${result.category}`,
+        category: result.category,
+        windSpeed: result.wind_speed,
+        confidence: result.confidence,
+      }).catch((emailErr) => {
+        console.error('[EmailService Error] Satellite image cyclone alert failed:', emailErr.message);
+      });
+    }
 
     return successResponse(res, result);
   } catch (error) {

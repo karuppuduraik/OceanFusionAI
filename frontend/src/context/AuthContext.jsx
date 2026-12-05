@@ -69,7 +69,11 @@ export function AuthProvider({ children }) {
         .then((res) => res.json())
         .then((data) => {
           if (data.success && data.user) {
-            const verifiedUser = { ...data.user, token: activeToken };
+            const verifiedUser = {
+              ...data.user,
+              id: data.user._id || data.user.id,
+              token: activeToken,
+            };
             setUser(verifiedUser);
             localStorage.setItem('oceanfusion_session', JSON.stringify(verifiedUser));
           } else {
@@ -166,7 +170,11 @@ export function AuthProvider({ children }) {
       const res = await safeFetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        }),
       });
 
       const data = await res.json();
@@ -255,13 +263,43 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Update profile details.
+   * Update profile details (persisted to MongoDB via PUT /api/auth/me with local fallback).
    */
-  const updateUserProfile = (updatedData) => {
-    if (!user) return;
-    const updatedUser = { ...user, ...updatedData };
-    setUser(updatedUser);
-    localStorage.setItem('oceanfusion_session', JSON.stringify(updatedUser));
+  const updateUserProfile = async (updatedData) => {
+    if (!user) return { success: false };
+    const activeToken = user?.token || localStorage.getItem('oceanfusion_token');
+    const updatedLocal = { ...user, ...updatedData };
+    setUser(updatedLocal);
+    localStorage.setItem('oceanfusion_session', JSON.stringify(updatedLocal));
+
+    if (!activeToken) return { success: true, user: updatedLocal };
+    try {
+      const res = await safeFetch(`${API_BASE}/auth/me`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify(updatedData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.user) {
+        const syncedUser = { ...data.user, id: data.user._id || data.user.id || user.id, token: activeToken };
+        setUser(syncedUser);
+        localStorage.setItem('oceanfusion_session', JSON.stringify(syncedUser));
+        return { success: true, user: syncedUser };
+      }
+      return {
+        success: false,
+        error: data?.error || `Database sync failed (HTTP ${res.status}). Restart backend server.`,
+      };
+    } catch (err) {
+      console.warn('[Auth] Profile sync warning:', err.message);
+      return {
+        success: false,
+        error: 'Cannot reach backend server to save profile to database.',
+      };
+    }
   };
 
   /**

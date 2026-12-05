@@ -15,7 +15,13 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-export default function Sidebar({ onClose }) {
+const handleGlowMouseMove = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+const Sidebar = React.memo(function Sidebar({ onClose }) {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -53,11 +59,11 @@ export default function Sidebar({ onClose }) {
   const userAvatar = avatar || user?.avatar || defaultFallback;
 
   return (
-    <aside className="w-64 bg-ocean-sidebar flex flex-col h-full text-white flex-shrink-0 shadow-sidebar-shadow">
+    <aside className="w-64 bg-ocean-sidebar bg-gradient-to-b from-[#023E8A] via-[#023478] to-[#01275C] dark:from-[#050914] dark:via-[#070E1E] dark:to-[#050914] border-r border-white/15 flex flex-col h-full text-white flex-shrink-0 shadow-sidebar-shadow">
       {/* Brand Logo Header */}
-      <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-ocean-secondary flex items-center justify-center text-white shadow-md font-bold flex-shrink-0">
+      <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-ocean-secondary/90 border border-white/25 flex items-center justify-center text-white shadow-[0_0_20px_rgba(56,189,248,0.35)] font-bold flex-shrink-0">
             <FiActivity className="w-6 h-6 text-white animate-pulse" />
           </div>
           <div className="min-w-0">
@@ -73,8 +79,10 @@ export default function Sidebar({ onClose }) {
         {/* Mobile Close Button */}
         {onClose && (
           <button
-            onClick={onClose}
-            className="lg:hidden p-2 rounded-lg text-sky-200 hover:text-white hover:bg-white/10 transition-colors"
+            type="button"
+            onClick={() => onClose()}
+            aria-label="Close menu"
+            className="lg:hidden relative z-20 p-2 rounded-lg text-sky-200 hover:text-white hover:bg-white/15 active:scale-95 transition-all flex-shrink-0"
           >
             <FiX className="w-5 h-5" />
           </button>
@@ -93,17 +101,18 @@ export default function Sidebar({ onClose }) {
             <NavLink
               key={item.path}
               to={item.path}
-              onClick={onClose}
+              onClick={() => onClose?.()}
+              onMouseMove={handleGlowMouseMove}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                `sidebar-glow-item group flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm ${
                   isActive
-                    ? 'bg-gradient-to-r from-ocean-primary to-ocean-secondary text-white font-bold shadow-md shadow-ocean-primary/35 border border-sky-300/30'
-                    : 'text-sky-100/90 hover:bg-white/10 hover:text-white'
+                    ? 'bg-gradient-to-r from-ocean-primary/95 to-ocean-secondary/95 text-white font-bold shadow-[0_4px_20px_rgba(14,165,233,0.42)] border border-sky-300/40'
+                    : 'text-sky-100/90 hover:text-white'
                 }`
               }
             >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-              <span>{item.label}</span>
+              <Icon className="relative z-10 w-5 h-5 flex-shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:text-sky-300 group-hover:drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+              <span className="relative z-10">{item.label}</span>
             </NavLink>
           );
         })}
@@ -112,16 +121,17 @@ export default function Sidebar({ onClose }) {
         <NavLink
           to="/profile"
           onClick={onClose}
+          onMouseMove={handleGlowMouseMove}
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+            `sidebar-glow-item group flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm ${
               isActive
-                ? 'bg-gradient-to-r from-ocean-primary to-ocean-secondary text-white font-bold shadow-md shadow-ocean-primary/35 border border-sky-300/30'
-                : 'text-sky-100/90 hover:bg-white/10 hover:text-white'
+                ? 'bg-gradient-to-r from-ocean-primary/95 to-ocean-secondary/95 text-white font-bold shadow-[0_4px_20px_rgba(14,165,233,0.42)] border border-sky-300/40'
+                : 'text-sky-100/90 hover:text-white'
             }`
           }
         >
-          <FiUser className="w-5 h-5 flex-shrink-0" />
-          <span>{t('profile')}</span>
+          <FiUser className="relative z-10 w-5 h-5 flex-shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:text-sky-300 group-hover:drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+          <span className="relative z-10">{t('profile')}</span>
         </NavLink>
 
         {/* Admin Section */}
@@ -133,16 +143,17 @@ export default function Sidebar({ onClose }) {
             <NavLink
               to="/admin"
               onClick={onClose}
+              onMouseMove={handleGlowMouseMove}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                `sidebar-glow-item sidebar-glow-item-rose group flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm ${
                   isActive
-                    ? 'bg-gradient-to-r from-rose-600 to-rose-500 text-white font-bold shadow-md shadow-rose-600/35 border border-rose-400/30'
-                    : 'text-rose-200/90 hover:bg-white/10 hover:text-white'
+                    ? 'bg-gradient-to-r from-rose-600/95 to-rose-500/95 text-white font-bold shadow-[0_4px_20px_rgba(225,29,72,0.42)] border border-rose-300/40'
+                    : 'text-rose-200/90 hover:text-white'
                 }`
               }
             >
-              <FiSettings className="w-5 h-5 flex-shrink-0" />
-              <span>{t('adminPanel')}</span>
+              <FiSettings className="relative z-10 w-5 h-5 flex-shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:text-rose-300 group-hover:drop-shadow-[0_0_8px_rgba(251,113,133,0.8)]" />
+              <span className="relative z-10">{t('adminPanel')}</span>
             </NavLink>
           </>
         )}
@@ -155,16 +166,17 @@ export default function Sidebar({ onClose }) {
             navigate('/profile');
             if (onClose) onClose();
           }}
-          className="flex items-center justify-between mb-3 px-2 cursor-pointer group hover:bg-white/5 p-2 rounded-xl transition-colors"
+          onMouseMove={handleGlowMouseMove}
+          className="sidebar-glow-item flex items-center justify-between mb-3 px-2.5 cursor-pointer group p-2 rounded-xl"
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="relative z-10 flex items-center gap-3 min-w-0">
             <img
               src={avatar}
               alt="Avatar"
-              className="w-9 h-9 rounded-full object-cover border border-white/20 group-hover:border-white transition-colors"
+              className="w-9 h-9 rounded-full object-cover border border-white/25 group-hover:border-sky-300 group-hover:shadow-[0_0_12px_rgba(56,189,248,0.55)] transition-all duration-300"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-white truncate group-hover:text-ocean-accent transition-colors">{user?.name}</p>
+              <p className="text-sm font-bold text-white truncate group-hover:text-sky-300 transition-colors duration-300">{user?.name}</p>
               <p className="text-[10px] text-sky-200 uppercase tracking-widest truncate">{user?.role}</p>
             </div>
           </div>
@@ -173,14 +185,14 @@ export default function Sidebar({ onClose }) {
               e.stopPropagation();
               handleLogout();
             }}
-            className="p-2 rounded-lg text-rose-300 hover:bg-rose-500/20 transition-colors ml-1"
+            className="relative z-10 p-2 rounded-lg text-rose-300 hover:bg-rose-500/25 hover:text-rose-200 hover:shadow-[0_0_14px_rgba(244,63,94,0.45)] transition-all duration-300 active:scale-90 ml-1"
             title={t('signOut')}
           >
             <FiLogOut className="w-4 h-4" />
           </button>
         </div>
-        
-        <div className="px-3 py-2.5 rounded-xl bg-white/10 border border-white/10 text-xs text-sky-100 space-y-1 flex-shrink-0">
+
+        <div className="px-3 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-sky-100 space-y-1 flex-shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-ocean-success animate-ping flex-shrink-0" />
             <span className="font-semibold text-white">{t('systemOperational')}</span>
@@ -189,4 +201,6 @@ export default function Sidebar({ onClose }) {
       </div>
     </aside>
   );
-}
+});
+
+export default Sidebar;

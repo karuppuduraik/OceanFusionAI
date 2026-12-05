@@ -12,13 +12,16 @@ export default function ProfilePage() {
   const { language, toggleLanguage, t } = useLanguage();
   const fileInputRef = useRef(null);
 
+  const userId = user?.id || user?._id;
   const [nameInput, setNameInput] = useState(user?.name || '');
   const [bio, setBio] = useState(() => {
-    return localStorage.getItem(`oceanfusion_bio_${user?.id}`) || 
+    return localStorage.getItem(`oceanfusion_bio_${userId}`) || 
       'Senior Oceanographic Data Researcher studying spatiotemporal cyclone genesis and wave energy propagation across the Bay of Bengal.';
   });
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user?.name) {
@@ -40,13 +43,25 @@ export default function ProfilePage() {
     }
   }, [user?.id, user?.avatar]);
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (user?.id) {
-      updateUserProfile({ name: nameInput });
-      localStorage.setItem(`oceanfusion_bio_${user.id}`, bio);
+    if (!userId) {
+      setSaveError('Session missing user ID. Please sign out and sign in again.');
+      return;
+    }
+    setSaveError('');
+    setIsSaving(true);
+    try {
+      const res = await updateUserProfile({ name: nameInput.trim() });
+      localStorage.setItem(`oceanfusion_bio_${userId}`, bio);
+      if (res && res.success === false) {
+        setSaveError(res.error || 'Failed to save to database.');
+        return;
+      }
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 2500);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -151,6 +166,11 @@ export default function ProfilePage() {
               <FiCheck className="w-3.5 h-3.5" /> Account Information Updated!
             </span>
           )}
+          {saveError && (
+            <span className="text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">
+              {saveError}
+            </span>
+          )}
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
@@ -192,8 +212,9 @@ export default function ProfilePage() {
               variant="primary"
               size="sm"
               icon={FiSave}
+              disabled={isSaving}
             >
-              Update Profile Information
+              {isSaving ? 'Saving...' : 'Update Profile Information'}
             </Button>
           </div>
         </form>
