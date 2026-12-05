@@ -34,6 +34,10 @@ const UserSchema = new mongoose.Schema(
       enum: ['local', 'google'],
       default: 'local',
     },
+    emailAlerts: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,

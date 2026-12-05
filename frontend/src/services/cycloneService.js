@@ -99,17 +99,36 @@ async function fetchEventTrackGeometry(eventId, episodeId) {
     // Extract track points from the geometry features
     const trackPoints = [];
 
+    const appendUniquePoint = (lat, lng, timestamp = null) => {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const prev = trackPoints[trackPoints.length - 1];
+      if (prev && Math.abs(prev.lat - lat) < 0.001 && Math.abs(prev.lng - lng) < 0.001) {
+        return;
+      }
+      trackPoints.push({ lat, lng, timestamp });
+    };
+
     if (data?.features) {
       for (const feature of data.features) {
-        if (feature.geometry?.type === 'Point') {
+        const gType = feature.geometry?.type;
+        const timestamp = feature.properties?.fromdate || feature.properties?.todate || null;
+        if (gType === 'LineString' && Array.isArray(feature.geometry.coordinates)) {
+          for (const coord of feature.geometry.coordinates) {
+            appendUniquePoint(coord[1], coord[0], timestamp);
+          }
+        } else if (gType === 'MultiLineString' && Array.isArray(feature.geometry.coordinates)) {
+          for (const line of feature.geometry.coordinates) {
+            for (const coord of line) {
+              appendUniquePoint(coord[1], coord[0], timestamp);
+            }
+          }
+        } else if (gType === 'Point') {
           const [lng, lat] = feature.geometry.coordinates;
-          const timestamp = feature.properties?.fromdate || feature.properties?.todate || null;
-          trackPoints.push({ lat, lng, timestamp });
-        } else if (feature.geometry?.type === 'Polygon' && feature.bbox?.length >= 4) {
+          appendUniquePoint(lat, lng, timestamp);
+        } else if (gType === 'Polygon' && feature.bbox?.length >= 4) {
           const lat = (feature.bbox[1] + feature.bbox[3]) / 2;
           const lng = (feature.bbox[0] + feature.bbox[2]) / 2;
-          const timestamp = feature.properties?.fromdate || feature.properties?.todate || null;
-          trackPoints.push({ lat, lng, timestamp });
+          appendUniquePoint(lat, lng, timestamp);
         }
       }
     }
@@ -123,13 +142,24 @@ async function fetchEventTrackGeometry(eventId, episodeId) {
           const epData = await epRes.json();
           if (epData?.features) {
             for (const feature of epData.features) {
-              if (feature.geometry?.type === 'Point') {
+              const gType = feature.geometry?.type;
+              if (gType === 'LineString' && Array.isArray(feature.geometry.coordinates)) {
+                for (const coord of feature.geometry.coordinates) {
+                  appendUniquePoint(coord[1], coord[0], null);
+                }
+              } else if (gType === 'MultiLineString' && Array.isArray(feature.geometry.coordinates)) {
+                for (const line of feature.geometry.coordinates) {
+                  for (const coord of line) {
+                    appendUniquePoint(coord[1], coord[0], null);
+                  }
+                }
+              } else if (gType === 'Point') {
                 const [lng, lat] = feature.geometry.coordinates;
-                trackPoints.push({ lat, lng, timestamp: null });
-              } else if (feature.geometry?.type === 'Polygon' && feature.bbox?.length >= 4) {
+                appendUniquePoint(lat, lng, null);
+              } else if (gType === 'Polygon' && feature.bbox?.length >= 4) {
                 const lat = (feature.bbox[1] + feature.bbox[3]) / 2;
                 const lng = (feature.bbox[0] + feature.bbox[2]) / 2;
-                trackPoints.push({ lat, lng, timestamp: null });
+                appendUniquePoint(lat, lng, null);
               }
             }
           }
@@ -212,10 +242,24 @@ export async function fetchActiveStormsFromGDACS(forceRefresh = false) {
 
       const storm = stormMap.get(eventId);
 
-      // Extract position
+      // Extract position & LineString track geometry directly from MAP feed
       if (feature.geometry?.type === 'Point') {
         const [lng, lat] = feature.geometry.coordinates;
         storm.centroid = [lat, lng];
+      } else if (feature.geometry?.type === 'LineString' && Array.isArray(feature.geometry.coordinates)) {
+        for (const coord of feature.geometry.coordinates) {
+          if (Number.isFinite(coord[1]) && Number.isFinite(coord[0])) {
+            storm.positions.push([coord[1], coord[0]]);
+          }
+        }
+      } else if (feature.geometry?.type === 'MultiLineString' && Array.isArray(feature.geometry.coordinates)) {
+        for (const line of feature.geometry.coordinates) {
+          for (const coord of line) {
+            if (Number.isFinite(coord[1]) && Number.isFinite(coord[0])) {
+              storm.positions.push([coord[1], coord[0]]);
+            }
+          }
+        }
       } else if (feature.geometry?.type === 'Polygon' && feature.geometry.coordinates?.length > 0) {
         // Use bounding box center as position
         if (feature.bbox && feature.bbox.length >= 4) {

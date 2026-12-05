@@ -196,6 +196,50 @@ const getMe = async (req, res, next) => {
 };
 
 /**
+ * Update authenticated user's own profile (name, phone, alert preferences).
+ * Endpoint: PUT /api/auth/me
+ */
+const updateMyProfile = async (req, res, next) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const updates = {};
+
+    if (typeof req.body.name === 'string' && req.body.name.trim()) {
+      updates.name = req.body.name.trim();
+    }
+    if (typeof req.body.phone === 'string') {
+      updates.phone = req.body.phone.trim();
+    }
+    if (typeof req.body.emailAlerts === 'boolean') {
+      updates.emailAlerts = req.body.emailAlerts;
+    }
+    if (typeof req.body.whatsappAlerts === 'boolean') {
+      updates.whatsappAlerts = req.body.whatsappAlerts;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(userId, updates, {
+      new: true,
+      runValidators: true,
+    }).select('-password');
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: updatedUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Get all registered users from MongoDB Atlas (Admin only).
  * Endpoint: GET /api/auth/users
  */
@@ -328,6 +372,7 @@ module.exports = {
   login,
   googleLogin,
   getMe,
+  updateMyProfile,
   getAllUsers,
   updateUserRole,
   updateUser,
