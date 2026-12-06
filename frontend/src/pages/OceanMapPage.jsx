@@ -557,7 +557,7 @@ export default function OceanMapPage() {
     if (!activeToolPanel) return null;
 
     const panelCardClass =
-      'w-[min(16rem,calc(100vw-5.25rem))] max-h-[calc(100dvh-13.5rem)] overflow-y-auto rounded-3xl p-3.5 text-xs space-y-2.5 ios-glass-surface text-slate-900 dark:text-white';
+      'pointer-events-auto w-[min(16rem,calc(100vw-5.25rem))] max-h-[calc(100dvh-13.5rem)] overflow-y-auto rounded-3xl p-3.5 text-xs space-y-2.5 ios-glass-surface text-slate-900 dark:text-white';
 
     const headerTitleKey = {
       settings: 'toolSettings',
@@ -570,9 +570,11 @@ export default function OceanMapPage() {
 
     return (
       <motion.div
-        initial={{ opacity: 0, x: 10, scale: 0.96 }}
+        key={activeToolPanel}
+        initial={{ opacity: 0, x: 14, scale: 0.96 }}
         animate={{ opacity: 1, x: 0, scale: 1 }}
-        exit={{ opacity: 0, x: 10, scale: 0.96 }}
+        exit={{ opacity: 0, x: 14, scale: 0.95 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         className={panelCardClass}
       >
         <div className="flex items-center justify-between border-b border-white/40 dark:border-white/15 pb-2">
@@ -1159,10 +1161,10 @@ export default function OceanMapPage() {
         <AnimatePresence>
           {inspectedLocation && (
             <motion.div
-              initial={{ opacity: 0, x: 20, scale: 0.96 }}
+              initial={{ opacity: 0, x: 16, scale: 0.96 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 20, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+              exit={{ opacity: 0, x: 16, scale: 0.95 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className={`absolute top-14 left-3 right-14 sm:left-auto sm:top-4 sm:w-64 max-h-[calc(100dvh-13.5rem)] overflow-y-auto z-[999] ios-glass-surface rounded-3xl p-3.5 text-slate-900 dark:text-white space-y-2.5 select-none ${
                 activeToolPanel ? 'hidden md:block md:right-[336px]' : 'sm:right-16'
               }`}
@@ -1262,8 +1264,8 @@ export default function OceanMapPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="absolute top-full left-0 mt-2 w-52 ios-glass-surface rounded-2xl p-1.5 z-[1010] text-xs text-slate-900 dark:text-white space-y-0.5"
                 >
                   {layerOptions.map((opt) => {
@@ -1391,72 +1393,15 @@ export default function OceanMapPage() {
           </div>
         )}
 
-        {/* BOTTOM LEFT DOCK: Collapsible Legend (above timeline on mobile/tablet to prevent overlap) */}
-        <div className="absolute bottom-[4.5rem] left-3 lg:bottom-3 lg:left-4 z-[1000] pointer-events-none">
+        {/* BOTTOM LEFT DOCK: Always-visible Legend (desktop/laptop only) */}
+        <div className="hidden lg:block absolute bottom-3 left-4 z-[1000] pointer-events-none">
           <div className="pointer-events-auto">
             <ZoomEarthLegend activeLayer={activeLayer} />
           </div>
         </div>
 
-        {/* BOTTOM RIGHT MODEL & WIND MODE SWITCHERS (Precipitation & Wind Forecast Views) */}
-        {(activeLayer === 'precipitation' || activeLayer === 'wind') && (
-          <div className="absolute bottom-[4.5rem] right-3 lg:bottom-9 lg:right-4 z-[1000] flex items-center gap-1.5 flex-wrap justify-end">
-            {activeLayer === 'wind' && (
-              <div className="flex items-center gap-0.5 p-0.5 rounded-full ios-glass-pill text-[11px] font-medium">
-                <button
-                  type="button"
-                  onClick={() => setWindSubMode('speed')}
-                  className={`px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
-                    windSubMode === 'speed'
-                      ? 'bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow-[0_2px_10px_rgba(14,165,233,0.45),inset_0_1px_0_rgba(255,255,255,0.45)]'
-                      : 'text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10'
-                  }`}
-                >
-                  Wind Speed
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWindSubMode('gusts')}
-                  className={`px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
-                    windSubMode === 'gusts'
-                      ? 'bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow-[0_2px_10px_rgba(14,165,233,0.45),inset_0_1px_0_rgba(255,255,255,0.45)]'
-                      : 'text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10'
-                  }`}
-                >
-                  Wind Gusts
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-center gap-0.5 p-0.5 rounded-full ios-glass-pill text-[11px] font-medium">
-              <button
-                type="button"
-                onClick={() => setPrecipModel('icon_global')}
-                className={`px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
-                  precipModel === 'icon_global'
-                    ? 'bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow-[0_2px_10px_rgba(14,165,233,0.45),inset_0_1px_0_rgba(255,255,255,0.45)]'
-                    : 'text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10'
-                }`}
-              >
-                ICON 13 km
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrecipModel('gfs_global')}
-                className={`px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
-                  precipModel === 'gfs_global'
-                    ? 'bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow-[0_2px_10px_rgba(14,165,233,0.45),inset_0_1px_0_rgba(255,255,255,0.45)]'
-                    : 'text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10'
-                }`}
-              >
-                GFS 22 km
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Bottom Center Zoom Earth Timeline Controller */}
-        <div className="absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)] z-[1000] pointer-events-none">
+        {/* Bottom Center Zoom Earth Timeline Controller (desktop/laptop only) */}
+        <div className="hidden lg:block absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
           <ZoomEarthTimeline
             frames={
               activeLayer === 'satellite'

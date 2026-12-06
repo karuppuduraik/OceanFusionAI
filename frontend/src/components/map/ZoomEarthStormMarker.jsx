@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import { Marker, Tooltip, Polyline, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import { useLanguage } from '../../context/LanguageContext';
@@ -67,6 +67,22 @@ export const createStormDotIcon = (storm) => {
 
 export default function ZoomEarthStormMarker({ storm, onSelect, isSelected = false }) {
   const { language } = useLanguage();
+  const markerRef = useRef(null);
+
+  const markerIcon = useMemo(
+    () => (storm ? createStormDotIcon(storm) : null),
+    [storm?.id, storm?.categoryLevel, storm?.status, storm?.windSpeed]
+  );
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker) return;
+    if (isSelected) {
+      marker.openTooltip();
+    } else {
+      marker.closeTooltip();
+    }
+  }, [isSelected]);
 
   if (!storm) return null;
 
@@ -176,10 +192,17 @@ export default function ZoomEarthStormMarker({ storm, onSelect, isSelected = fal
 
       {/* Storm Marker — always visible */}
       <Marker
+        ref={markerRef}
         position={storm.position}
-        icon={createStormDotIcon(storm)}
+        icon={markerIcon}
         eventHandlers={{
           click: () => onSelect?.(storm),
+          mouseover: (e) => e.target.openTooltip(),
+          mouseout: (e) => {
+            if (!isSelected) {
+              e.target.closeTooltip();
+            }
+          },
         }}
       >
         {/* Hover badge tooltip — Name, Wind Speed, Short Type with system color */}
@@ -187,7 +210,6 @@ export default function ZoomEarthStormMarker({ storm, onSelect, isSelected = fal
           direction="top"
           offset={[0, kind === 'cyclone' ? -18 : -9]}
           opacity={1}
-          permanent={isSelected}
           className="zoom-earth-storm-tooltip"
         >
           <div className="flex flex-col items-center select-none pointer-events-none filter drop-shadow-lg">

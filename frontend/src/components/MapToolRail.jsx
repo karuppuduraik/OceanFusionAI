@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Settings, Info, Route, Ruler, LocateFixed, Layers } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -59,12 +60,10 @@ const MapToolRail = React.memo(function MapToolRail({
         })}
       </div>
 
-      {/* Matching toggled panel */}
-      {panelContent && (
-        <div className="pointer-events-auto">
-          {panelContent}
-        </div>
-      )}
+      {/* Matching toggled panel with smooth enter & exit */}
+      <AnimatePresence mode="wait">
+        {panelContent}
+      </AnimatePresence>
     </div>
   );
 });

@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
-import { FiChevronUp, FiChevronDown } from 'react-icons/fi';
+import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
 const ZoomEarthLegend = React.memo(function ZoomEarthLegend({ activeLayer, className = '' }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const isTa = language === 'ta';
-  const [isCollapsed, setIsCollapsed] = useState(true);
 
   const legendConfigs = {
     wind: {
@@ -48,35 +46,25 @@ const ZoomEarthLegend = React.memo(function ZoomEarthLegend({ activeLayer, class
   const config = legendConfigs[activeLayer] || legendConfigs.satellite;
 
   return (
-    <div className={`ios-glass-pill rounded-2xl text-slate-900 dark:text-white select-none overflow-hidden ${className}`}>
-      <button
-        type="button"
-        onClick={() => setIsCollapsed((prev) => !prev)}
-        className="flex items-center justify-between gap-2 w-full px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-800 dark:text-slate-100 hover:text-sky-600 dark:hover:text-sky-300 transition-colors duration-200 active:scale-95"
-        aria-expanded={!isCollapsed}
-      >
-        <span className="font-mono text-sky-700 dark:text-sky-300">
-          {isCollapsed ? t('legendLabel') : config.unit}
+    <div className={`ios-glass-pill rounded-2xl px-3 py-2 text-slate-900 dark:text-white select-none ${className}`}>
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-[10px] font-bold tracking-wider uppercase font-mono text-sky-700 dark:text-sky-300">
+          {config.unit}
         </span>
-        {isCollapsed ? <FiChevronUp className="w-3.5 h-3.5" /> : <FiChevronDown className="w-3.5 h-3.5" />}
-      </button>
+      </div>
 
-      {!isCollapsed && (
-        <div className="px-2.5 pb-2.5 pt-0.5">
-          {/* Color Gradient Bar */}
-          <div
-            className="w-32 sm:w-44 h-2 sm:h-2.5 rounded-full shadow-inner border border-white/50 dark:border-white/20"
-            style={{ background: config.gradient }}
-          />
+      {/* Color Gradient Bar */}
+      <div
+        className="w-44 h-2.5 rounded-full shadow-inner border border-white/50 dark:border-white/20"
+        style={{ background: config.gradient }}
+      />
 
-          {/* Label stops */}
-          <div className="w-32 sm:w-44 flex justify-between text-[8px] sm:text-[9px] text-slate-700 dark:text-slate-200 font-semibold mt-1 px-0.5 font-mono">
-            {config.stops.map((stop, i) => (
-              <span key={i}>{stop}</span>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Label stops */}
+      <div className="w-44 flex justify-between text-[9px] text-slate-700 dark:text-slate-200 font-semibold mt-1 px-0.5 font-mono">
+        {config.stops.map((stop, i) => (
+          <span key={i}>{stop}</span>
+        ))}
+      </div>
     </div>
   );
 });
